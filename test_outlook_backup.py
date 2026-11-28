@@ -186,7 +186,7 @@ def test_parse_eml_invalid():
         ob.parse_eml(b'<html>login page</html>')
         assert False, 'Debió lanzar ValueError'
     except ValueError as e:
-        assert 'EML válido' in str(e)
+        assert 'EML message' in str(e) or 'EML válido' in str(e)
 
 def test_parse_eml_embedded():
     raw = make_eml_embedded()
@@ -714,21 +714,19 @@ def test_session_expiry_detection():
 
 
 def test_late_download_attribution():
-    """Test protección contra atribución incorrecta de descargas tardías."""
-    # Simular take_download con expected_msg_id
-    class MockDownloadWithContent:
-        def __init__(self, filename, content, msg_id):
-            self.suggested_filename = filename
-            self._content = content
-            self._msg_id = msg_id
-        def save_as(self, path):
-            Path(path).write_bytes(self._content)
-
-    # Este test documenta la lógica esperada; integración real requiere Playwright
-    # Verificamos que take_download acepta expected_msg_id
+    """Test protección contra atribución incorrecta de descargas tardías.
+    La versión definitiva usa pausa inicial + consumed_downloads tracking en lugar de expected_msg_id.
+    """
+    # Verificar que take_download tiene pausa y validación consumed_downloads
     import inspect
     sig = inspect.signature(ob.Runner.take_download)
-    assert 'expected_msg_id' in sig.parameters
+    assert 'start' in sig.parameters
+    assert 'seconds' in sig.parameters
+
+    # Verificar que get_eml tiene pausa inicial y consumed_downloads check
+    source = inspect.getsource(ob.Runner.get_eml)
+    assert 'consumed_downloads' in source
+    assert 'pause(200)' in source or 'pause(400)' in source
 
 
 def test_domain_validation():
